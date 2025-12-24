@@ -249,9 +249,11 @@ HTTP 200
             * [Alpine](#alpine)
             * [Arch Linux / Manjaro](#arch-linux--manjaro)
             * [NixOS / Nix](#nixos--nix)
+            * [Using mise](#using-mise)
         * [macOS](#macos)
             * [Homebrew](#homebrew)
             * [MacPorts](#macports)
+            * [Using mise](#using-mise-1)
         * [FreeBSD](#freebsd)
         * [Windows](#windows)
             * [Zip File](#zip-file)
@@ -259,6 +261,7 @@ HTTP 200
             * [Chocolatey](#chocolatey)
             * [Scoop](#scoop)
             * [Windows Package Manager](#windows-package-manager)
+            * [Using mise](#using-mise-2)
         * [Cargo](#cargo)
         * [conda-forge](#conda-forge)
         * [Docker](#docker)
@@ -1606,6 +1609,14 @@ $ pacman -Sy hurl
 
 [NixOS / Nix package] is available on stable channel.
 
+#### Using mise
+
+If you are using [mise-en-place](https://mise.jdx.dev), the polyglot tool version manager you can install hurl using this command:
+
+```shell
+mise use -g hurl@latest
+```
+
 ### macOS
 
 Precompiled binaries for Intel and ARM CPUs are available at [Hurl latest GitHub release].
@@ -1620,6 +1631,14 @@ $ brew install hurl
 
 ```shell
 $ sudo port install hurl
+```
+
+#### Using mise
+
+If you are using [mise-en-place](https://mise.jdx.dev), the polyglot tool version manager you can install hurl using this command:
+
+```shell
+mise use -g hurl@latest
 ```
 
 ### FreeBSD
@@ -1656,6 +1675,14 @@ $ scoop install hurl
 
 ```shell
 $ winget install hurl
+```
+
+#### Using mise
+
+If you are using [mise-en-place](https://mise.jdx.dev), the polyglot tool version manager you can install hurl using this command:
+
+```shell
+mise use -g hurl@latest
 ```
 
 ### Cargo
