@@ -1,6 +1,6 @@
 /*
  * Hurl (https://hurl.dev)
- * Copyright (C) 2025 Orange
+ * Copyright (C) 2026 Orange
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -67,6 +67,7 @@ pub fn eval_query(
         QueryValue::Variable { name, .. } => eval_query_variable(name, variables),
         QueryValue::Duration => eval_query_duration(last_response),
         QueryValue::Bytes => eval_query_bytes(last_response, query.source_info),
+        QueryValue::RawBytes => eval_query_rawbytes(last_response),
         QueryValue::Sha256 => eval_query_sha256(last_response, query.source_info),
         QueryValue::Md5 => eval_query_md5(last_response, query.source_info),
         QueryValue::Certificate {
@@ -338,6 +339,11 @@ fn eval_query_bytes(response: &Response, query_source_info: SourceInfo) -> Query
     }
 }
 
+/// Evaluates the HTTP `response` body as raw bytes (before content decoding).
+fn eval_query_rawbytes(response: &Response) -> QueryResult {
+    Ok(Some(Value::Bytes(response.body.clone())))
+}
+
 /// Evaluates the SHA-256 hash of the HTTP `response` body bytes.
 ///
 /// `query_source_info` is the source position of the query, used if an error is returned.
@@ -398,6 +404,9 @@ fn eval_query_certificate(
             CertificateAttributeName::SubjectAltName => certificate
                 .subject_alt_name()
                 .map(|it| Value::String(it.clone())),
+            CertificateAttributeName::Value => {
+                certificate.value().map(|it| Value::String(it.to_string()))
+            }
         };
         Ok(value)
     } else {
@@ -1439,6 +1448,27 @@ pub mod tests {
         );
     }
 
+    #[test]
+    fn test_query_rawbytes() {
+        let variables = VariableSet::new();
+        let mut cache = BodyCache::new();
+
+        assert_eq!(
+            eval_query(
+                &Query {
+                    source_info: SourceInfo::new(Pos::new(0, 0), Pos::new(0, 0)),
+                    value: QueryValue::RawBytes,
+                },
+                &variables,
+                &[&http::hello_http_response()],
+                &mut cache,
+            )
+            .unwrap()
+            .unwrap(),
+            Value::Bytes(String::into_bytes(String::from("Hello World!")))
+        );
+    }
+
     fn decode_hex(s: &str) -> Result<Vec<u8>, ParseIntError> {
         (0..s.len())
             .step_by(2)
@@ -1497,6 +1527,7 @@ pub mod tests {
             expire_date,
             serial_number,
             subject_alt_name,
+            None,
         );
         assert_eq!(
             eval_query_certificate(

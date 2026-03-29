@@ -1,6 +1,6 @@
 /*
  * Hurl (https://hurl.dev)
- * Copyright (C) 2025 Orange
+ * Copyright (C) 2026 Orange
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -385,8 +385,15 @@ impl Client {
         // > requests with this handle.
         // > By passing the empty string ("") to this option, you enable the cookie
         // > engine without reading any initial cookies.
-        self.handle
-            .cookie_file(options.cookie_input_file.clone().unwrap_or_default())?;
+        if options.use_cookie_store {
+            self.handle
+                .cookie_file(options.cookie_input_file.clone().unwrap_or_default())?;
+        }
+        // FIXME: implements the else branch.
+        // We want to set CURLOPT_COOKIEFILE to NULL in case `options.use_cookie_store` is `false`
+        // because we want to support `--no-cookie-store` per request (for the moment the option is cli only).
+        // If a handle has been configured to use cookie storage, it should be reset if we deactivate
+        // cookie mid-file with a per-request
 
         // We check libcurl HTTP version support.
         let http_version = options.http_version;
@@ -474,8 +481,11 @@ impl Client {
         if let Some(pinned_pub_key) = &options.pinned_pub_key {
             self.handle.pinned_public_key(pinned_pub_key)?;
         }
-        if options.ntlm || options.negotiate {
+        if options.digest || options.ntlm || options.negotiate {
             let mut auth = easy::Auth::new();
+            if options.digest {
+                auth.digest(true);
+            }
             if options.ntlm {
                 auth.ntlm(true);
             }
@@ -496,18 +506,11 @@ impl Client {
         self.set_multipart(&request_spec.multipart)?;
         let request_spec_body = &request_spec.body.bytes();
         self.set_body(request_spec_body)?;
-        // TODO: do we want to manage the headers with no content? There are two type of no-content
-        // headers: `foo:` and `foo;`. The first one can be used to remove libcurl headers (`Host:`)
-        // while the second one is used to send an empty header.
-        // See <https://github.com/Orange-OpenSource/hurl/issues/3536>
-        let options_headers = options
-            .headers
-            .iter()
-            .map(|h| h.as_str())
-            .collect::<Vec<&str>>();
-        let headers = &request_spec.headers.with_raw_headers(&options_headers);
+
+        let mut headers = request_spec.headers.clone();
+        headers.extend(&options.headers);
         self.set_headers(
-            headers,
+            &headers,
             request_spec.implicit_content_type.as_deref(),
             options,
         )?;
@@ -606,10 +609,13 @@ impl Client {
         }
 
         if let Some(user) = &options.user {
-            if options.aws_sigv4.is_some() || options.ntlm || options.negotiate {
+            if options.aws_sigv4.is_some() || options.digest || options.ntlm || options.negotiate {
                 // curl's aws_sigv4 support needs to know the username and password for the
                 // request, as it uses those values to calculate the Authorization header for the
                 // AWS V4 signature.
+                //
+                // --digest requires a username and password to be provided in order to complete the
+                // authentication process. With curl, this would be `--digest -u username:password`
                 //
                 // --ntlm requires a username and password to be provided in order to complete the
                 // authentication process. With curl, this would be `-u username:password`
@@ -790,13 +796,13 @@ impl Client {
         cookie_store
     }
 
-    /// Adds a cookie to the cookie jar.
+    /// Adds a cookie to the cookie jar (experimental).
     pub fn add_cookie(&mut self, cookie: &Cookie, logger: &mut Logger) {
         logger.debug(&format!("Add to cookie store <{cookie}> (experimental)"));
-        self.handle.cookie_list(&cookie.to_netscape_str()).unwrap();
+        self.handle.cookie_list(&cookie.to_netscape()).unwrap();
     }
 
-    /// Clears cookie storage.
+    /// Clears cookie storage (experimental).
     pub fn clear_cookie_storage(&mut self, logger: &mut Logger) {
         logger.debug("Clear cookie storage (experimental)");
         self.handle.cookie_list("ALL").unwrap();

@@ -1,6 +1,6 @@
 /*
  * Hurl (https://hurl.dev)
- * Copyright (C) 2025 Orange
+ * Copyright (C) 2026 Orange
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -67,14 +67,10 @@ impl CurlCmd {
         let mut params = method_params(request_spec, options.follow_location);
         args.append(&mut params);
 
-        let options_headers = options
-            .headers
-            .iter()
-            .map(|h| h.as_str())
-            .collect::<Vec<&str>>();
-        let headers = &request_spec.headers.with_raw_headers(&options_headers);
+        let mut headers = request_spec.headers.clone();
+        headers.extend(&options.headers);
         let mut params = headers_params(
-            headers,
+            &headers,
             request_spec.implicit_content_type.as_deref(),
             &request_spec.body,
         );
@@ -198,7 +194,7 @@ fn cookies_params(request_spec: &RequestSpec, cookie_store: &CookieStore) -> Vec
     let mut cookies_from_req = request_spec
         .cookies
         .iter()
-        .map(|c| (&c.name, &c.value))
+        .map(|c| (c.name.as_str(), c.value.as_str()))
         .collect::<Vec<_>>();
 
     // Constructs cookies values from cookie store for this URL, that are not expired
@@ -206,7 +202,7 @@ fn cookies_params(request_spec: &RequestSpec, cookie_store: &CookieStore) -> Vec
         .cookies()
         .filter(|c| !c.is_expired())
         .filter(|c| c.match_domain(&request_spec.url))
-        .map(|c| (&c.name, &c.value))
+        .map(|c| (c.name(), c.value()))
         .collect::<Vec<_>>();
 
     let mut all_cookies = vec![];
@@ -223,7 +219,7 @@ fn cookies_params(request_spec: &RequestSpec, cookie_store: &CookieStore) -> Vec
         .map(|(name, value)| format!("{name}={value}"))
         .collect::<Vec<String>>()
         .join("; ");
-    args.push(format!("'{value}'"));
+    args.push(encode_shell_string(&value));
     args
 }
 
@@ -427,6 +423,9 @@ impl ClientOptions {
         if let Some(ref cookie_file) = self.cookie_input_file {
             arguments.push("--cookie".to_string());
             arguments.push(cookie_file.clone());
+        }
+        if self.digest {
+            arguments.push("--digest".to_string());
         }
         match self.http_version {
             RequestedHttpVersion::Default => {}
@@ -668,6 +667,10 @@ mod tests {
 
         let context_dir = ContextDir::default();
         let cookie_store = CookieStore::new();
+        let mut headers = HeaderVec::new();
+        headers.push(Header::new("Test-Header-1", "content-1"));
+        headers.push(Header::new("Test-Header-2", "content-2"));
+        headers.push(Header::new("Test-Header-Empty", ""));
         let options = ClientOptions {
             allow_reuse: true,
             aws_sigv4: None,
@@ -678,13 +681,10 @@ mod tests {
             connect_timeout: Duration::from_secs(20),
             connects_to: vec!["example.com:443:host-47.example.com:443".to_string()],
             cookie_input_file: Some("cookie_file".to_string()),
+            digest: false,
             follow_location: true,
             follow_location_trusted: false,
-            headers: vec![
-                "Test-Header-1: content-1".to_string(),
-                "Test-Header-2: content-2".to_string(),
-                "Test-Header-Empty:".to_string(),
-            ],
+            headers,
             http_version: RequestedHttpVersion::Http10,
             insecure: true,
             ip_resolve: IpResolve::IpV6,
@@ -708,6 +708,7 @@ mod tests {
             ssl_no_revoke: false,
             timeout: Duration::from_secs(10),
             unix_socket: Some("/var/run/example.sock".to_string()),
+            use_cookie_store: true,
             user: Some("user:password".to_string()),
             user_agent: Some("my-useragent".to_string()),
             verbosity: None,
@@ -1088,5 +1089,35 @@ mod tests {
         assert!(!escape_mode("\\"));
         assert!(escape_mode("'"));
         assert!(escape_mode("\n"));
+    }
+
+    #[test]
+    fn cookie_with_single_quote() {
+        let request = RequestSpec {
+            method: Method("GET".to_string()),
+            url: Url::from_str("http://localhost:8000/hello").unwrap(),
+            cookies: vec![crate::http::RequestCookie {
+                name: "cookie1".to_string(),
+                value: "value'with'quotes".to_string(),
+            }],
+            ..Default::default()
+        };
+
+        let context_dir = ContextDir::default();
+        let cookie_store = CookieStore::new();
+        let options = ClientOptions::default();
+        let output = None;
+
+        let cmd = CurlCmd::new(
+            &request,
+            &cookie_store,
+            &context_dir,
+            output.as_ref(),
+            &options,
+        );
+        assert_eq!(
+            cmd.to_string(),
+            "curl --cookie $'cookie1=value\\'with\\'quotes' 'http://localhost:8000/hello'"
+        );
     }
 }

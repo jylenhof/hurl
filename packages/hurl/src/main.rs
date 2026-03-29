@@ -1,6 +1,6 @@
 /*
  * Hurl (https://hurl.dev)
- * Copyright (C) 2025 Orange
+ * Copyright (C) 2026 Orange
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -83,10 +83,9 @@ fn main() -> ExitCode {
 
     // We create a basic logger that can just display info, warning or error generic messages.
     // We'll use a more advanced logger for rich error report when running Hurl files.
-    let verbose = opts.verbosity == Some(Verbosity::Verbose)
-        || opts.verbosity == Some(Verbosity::Debug)
-        || opts.interactive;
-    let base_logger = BaseLogger::new(opts.color, verbose);
+    let verbose =
+        opts.verbosity == Some(Verbosity::Verbose) || opts.verbosity == Some(Verbosity::Debug);
+    let base_logger = BaseLogger::new(opts.color_stderr, verbose);
     let current_dir = match env::current_dir() {
         Ok(c) => c,
         Err(err) => {
@@ -117,6 +116,10 @@ fn main() -> ExitCode {
         // result. The false assertions "errors" are displayed in these functions and are not considered
         // as program errors.
         Ok(r) => r,
+        Err(CliError::InvalidOption(msg)) => {
+            base_logger.error(&msg);
+            return ExitCode::from(EXIT_ERROR_COMMANDLINE);
+        }
         // So, we're dealing here with I/O errors: input reading, parsing etc...
         // We consider input read as "parsing" and don't have a specific exit code for the moment.
         Err(CliError::InputRead(msg)) | Err(CliError::GenericIO(msg)) => {
@@ -330,10 +333,8 @@ fn create_cookies_file(
     for run in runs.iter() {
         s.push_str(&format!("# Cookies for file <{}>", run.filename));
         s.push('\n');
-        for cookie in run.hurl_result.cookies.iter() {
-            s.push_str(&cookie.to_netscape_str().redact(secrets));
-            s.push('\n');
-        }
+        let cookies = run.hurl_result.cookie_store.to_netscape().redact(secrets);
+        s.push_str(&cookies);
     }
 
     if let Err(why) = file.write_all(s.as_bytes()) {

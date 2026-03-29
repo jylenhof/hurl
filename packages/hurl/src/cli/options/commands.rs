@@ -1,6 +1,6 @@
 /*
  * Hurl (https://hurl.dev)
- * Copyright (C) 2025 Orange
+ * Copyright (C) 2026 Orange
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -145,6 +145,14 @@ pub fn delay() -> clap::Arg {
         .num_args(1)
 }
 
+pub fn digest() -> clap::Arg {
+    clap::Arg::new("digest")
+        .long("digest")
+        .help("Tell Hurl to use HTTP Digest authentication")
+        .help_heading("HTTP options")
+        .action(clap::ArgAction::SetTrue)
+}
+
 pub fn error_format() -> clap::Arg {
     clap::Arg::new("error_format")
         .long("error-format")
@@ -188,7 +196,6 @@ pub fn from_entry() -> clap::Arg {
         .value_parser(clap::value_parser!(u32).range(1..))
         .help("Execute Hurl file from ENTRY_NUMBER (starting at 1)")
         .help_heading("Run options")
-        .conflicts_with("interactive")
         .num_args(1)
 }
 
@@ -206,7 +213,7 @@ pub fn header() -> clap::Arg {
     clap::Arg::new("header")
         .long("header")
         .short('H')
-        .value_name("HEADER")
+        .value_name("NAME:VALUE")
         .help("Pass custom header(s) to server")
         .help_heading("HTTP options")
         .num_args(1)
@@ -246,14 +253,6 @@ pub fn http3() -> clap::Arg {
         .action(clap::ArgAction::SetTrue)
 }
 
-pub fn ignore_asserts() -> clap::Arg {
-    clap::Arg::new("ignore_asserts")
-        .long("ignore-asserts")
-        .help("Ignore asserts defined in the Hurl file")
-        .help_heading("Run options")
-        .action(clap::ArgAction::SetTrue)
-}
-
 pub fn include() -> clap::Arg {
     clap::Arg::new("include")
         .long("include")
@@ -270,16 +269,6 @@ pub fn insecure() -> clap::Arg {
         .help("Allow insecure SSL connections")
         .help_heading("HTTP options")
         .action(clap::ArgAction::SetTrue)
-}
-
-pub fn interactive() -> clap::Arg {
-    clap::Arg::new("interactive")
-        .long("interactive")
-        .help("Turn on interactive mode")
-        .help_heading("Run options")
-        .conflicts_with("to_entry")
-        .action(clap::ArgAction::SetTrue)
-        .hide(true)
 }
 
 pub fn ipv4() -> clap::Arg {
@@ -398,12 +387,29 @@ pub fn netrc_optional() -> clap::Arg {
         .action(clap::ArgAction::SetTrue)
 }
 
+pub fn no_assert() -> clap::Arg {
+    clap::Arg::new("no_assert")
+        .long("no-assert")
+        .help("Ignore asserts defined in the Hurl file")
+        .help_heading("Run options")
+        .action(clap::ArgAction::SetTrue)
+}
+
 pub fn no_color() -> clap::Arg {
     clap::Arg::new("no_color")
         .long("no-color")
         .help("Do not colorize output")
         .help_heading("Output options")
         .conflicts_with("color")
+        .action(clap::ArgAction::SetTrue)
+}
+
+pub fn no_cookie_store() -> clap::Arg {
+    clap::Arg::new("no_cookie_store")
+        .long("no-cookie-store")
+        .help("Do not use cookie store between requests")
+        .help_heading("HTTP options")
+        .conflicts_with("cookies_input_file")
         .action(clap::ArgAction::SetTrue)
 }
 
@@ -425,9 +431,10 @@ pub fn no_pretty() -> clap::Arg {
         .action(clap::ArgAction::SetTrue)
 }
 
-pub fn noproxy() -> clap::Arg {
-    clap::Arg::new("noproxy")
-        .long("noproxy")
+pub fn no_proxy() -> clap::Arg {
+    clap::Arg::new("no_proxy")
+        .long("no-proxy")
+        .alias("noproxy")
         .value_name("HOST(S)")
         .help("List of hosts which do not use proxy")
         .help_heading("HTTP options")
@@ -623,7 +630,6 @@ pub fn to_entry() -> clap::Arg {
         .value_parser(clap::value_parser!(u32).range(1..))
         .help("Execute Hurl file to ENTRY_NUMBER (starting at 1)")
         .help_heading("Run options")
-        .conflicts_with("interactive")
         .num_args(1)
 }
 

@@ -1,6 +1,6 @@
 /*
  * Hurl (https://hurl.dev)
- * Copyright (C) 2025 Orange
+ * Copyright (C) 2026 Orange
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -58,10 +58,14 @@ impl ParProgress {
     pub fn new(
         max_running_displayed: usize,
         mode: Mode,
-        color: bool,
+        color_stderr: bool,
         max_width: Option<usize>,
     ) -> Self {
-        let format = if color { Format::Ansi } else { Format::Plain };
+        let format = if color_stderr {
+            Format::Ansi
+        } else {
+            Format::Plain
+        };
         ParProgress {
             max_running_displayed,
             mode,

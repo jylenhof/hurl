@@ -66,11 +66,12 @@ jsonpath "$.books" count == 12
 | [base64UrlSafeDecode](#base64urlsafedecode) | Decodes a Base64 encoded string into bytes (using [Base64 URL safe encoding]).                                                         | string           | bytes  |
 | [base64UrlSafeEncode](#base64urlsafeencode) | Encodes bytes into Base64 encoded string (using [Base64 URL safe encoding]).                                                           | bytes            | string |
 | [count](#count)                             | Counts the number of items in a collection.                                                                                            | collection       | number |
+| [dateFormat](#dateformat)                   | Formats a date to a string given [a specification format].                                                                             | date             | string |
 | [daysAfterNow](#daysafternow)               | Returns the number of days between now and a date in the future.                                                                       | date             | number |
 | [daysBeforeNow](#daysbeforenow)             | Returns the number of days between now and a date in the past.                                                                         | date             | number |
-| [decode](#decode)                           | Decodes bytes to string using encoding.                                                                                                | bytes            | string |
+| [charsetDecode](#charsetdecode)             | Decodes bytes to string using a charset encoding.                                                                                      | bytes            | string |
+| [charsetEncode](#charsetencode)             | Encodes string to bytes using a charset encoding.                                                                                      | bytes            | string |
 | [first](#first)                             | Returns the first element from a collection.                                                                                           | collection       | any    |
-| [dateFormat](#dateFormat)                   | Formats a date to a string given [a specification format].                                                                             | date             | string |
 | [htmlEscape](#htmlescape)                   | Converts the characters `&`, `<` and `>` to HTML-safe sequence.                                                                        | string           | string |
 | [htmlUnescape](#htmlunescape)               | Converts all named and numeric character references (e.g. `&gt;`, `&#62;`, `&#x3e;`) to the corresponding Unicode characters.          | string           | string |
 | [jsonpath](#jsonpath)                       | Evaluates a [JSONPath] expression.                                                                                                     | string           | any    |
@@ -137,6 +138,37 @@ HTTP 200
 bytes base64UrlSafeEncode == "PDw_Pz8-Pg"
 ```
 
+### charsetDecode
+
+Decodes bytes to string using a charset encoding. Encoding labels are defined in [Encoding Standard].
+
+```hurl
+# The 'Content-Type' HTTP response header does not precise the charset 'gb2312'
+# so body must be decoded explicitly by Hurl before processing any text based assert
+GET https://example.org/hello_china
+HTTP 200
+[Asserts]
+header "Content-Type" == "text/html"
+# Content-Type has no encoding clue, we must decode ourselves the body response.
+bytes charsetDecode "gb2312" xpath "string(//body)" == "你好世界"
+```
+
+When the encoding is UTF-8 (i.e. `charsetDecode "utf-8"`), [an `utf8Decode` filter] can be used instead. 
+
+
+### charsetEncode
+
+Encodes string to bytes using a charset encoding. Encoding labels are defined in [Encoding Standard].
+
+```hurl
+GET https://example.org/hello_china
+HTTP 200
+[Asserts]
+body charsetEncode "gb2312" toHex = "48656C6C6F776F726C64"
+```
+
+When the encoding is UTF-8 (i.e. `charsetEncode "utf-8"`), [an `utf8Encode` filter] can be used instead.
+
 ### count
 
 Counts the number of items in a collection.
@@ -146,6 +178,19 @@ GET https://example.org/api
 HTTP 200
 [Asserts]
 jsonpath "$.books" count == 12
+```
+
+### dateFormat
+
+*Formerly known as `format`, which is deprecated and will be removed in a future major version.*
+
+Formats a date to a string given [a specification format].
+
+```hurl
+GET https://example.org
+HTTP 200
+[Asserts]
+cookie "LSID[Expires]" dateFormat "%a, %d %b %Y %H:%M:%S" == "Wed, 13 Jan 2021 22:23:01"
 ```
 
 ### daysAfterNow
@@ -170,21 +215,6 @@ HTTP 200
 certificate "Start-Date" daysBeforeNow < 100
 ```
 
-### decode
-
-Decodes bytes to string using encoding. Encoding labels are defined in [Encoding Standard].
-
-```hurl
-# The 'Content-Type' HTTP response header does not precise the charset 'gb2312'
-# so body must be decoded explicitly by Hurl before processing any text based assert
-GET https://example.org/hello_china
-HTTP 200
-[Asserts]
-header "Content-Type" == "text/html"
-# Content-Type has no encoding clue, we must decode ourselves the body response.
-bytes decode "gb2312" xpath "string(//body)" == "你好世界"
-```
-
 ### first
 
 Returns the first element from a collection.
@@ -194,19 +224,6 @@ GET https://example.org
 HTTP 200
 [Asserts]
 jsonpath "$.books" first == "Dune"
-```
-
-### dateFormat
-
-*Formerly known as `format`, which is deprecated and will be removed in a future major version.*
-
-Formats a date to a string given [a specification format].
-
-```hurl
-GET https://example.org
-HTTP 200
-[Asserts]
-cookie "LSID[Expires]" dateFormat "%a, %d %b %Y %H:%M:%S" == "Wed, 13 Jan 2021 22:23:01"
 ```
 
 ### htmlEscape
@@ -477,5 +494,6 @@ bytes decode "gb2312" xpath "string(//body)" == "你好世界"
 [JSONPath]: https://goessner.net/articles/JsonPath/
 [Base64 encoded string]: https://datatracker.ietf.org/doc/html/rfc4648#section-4
 [Base64 URL safe encoding]: https://datatracker.ietf.org/doc/html/rfc4648#section-5
-[Encoding labels]: https://encoding.spec.whatwg.org/]https://encoding.spec.whatwg.org/#concept-encoding-get
-
+[Encoding Standard]: https://encoding.spec.whatwg.org/#concept-encoding-get
+[an `utf8Decode` filter]: /docs/filters.md#utf8decode
+[an `utf8Encode` filter]: /docs/filters.md#utf8encode

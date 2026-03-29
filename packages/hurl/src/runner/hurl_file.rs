@@ -1,6 +1,6 @@
 /*
  * Hurl (https://hurl.dev)
- * Copyright (C) 2025 Orange
+ * Copyright (C) 2026 Orange
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -176,22 +176,6 @@ pub fn run_entries(
     let start = Instant::now();
     let timestamp = Utc::now().timestamp();
 
-    // Warn deprecations
-    if runner_options.pre_entry.is_some() {
-        logger.warning(
-            "--interactive mode is now deprecated, it will be removed in next Hurl versions",
-        );
-    }
-
-    if entries
-        .iter()
-        .any(|e| e.use_multiline_string_body_with_attributes())
-    {
-        logger.warning(
-            "multilines string attributes are now deprecated, they will be removed in next Hurl versions",
-        );
-    }
-
     log_run_info(entries, runner_options, &variables, logger);
 
     // Main loop processing each entry.
@@ -204,13 +188,6 @@ pub fn run_entries(
             break;
         }
         let entry = &entries[current.to_zero_based()];
-
-        if let Some(pre_entry) = runner_options.pre_entry {
-            let exit = pre_entry(entry);
-            if exit {
-                break;
-            }
-        }
 
         // We compute the new logger verbosity for this entry, before entering into the `run`
         // function because entry options can modify the logger verbosity and we want the preamble
@@ -299,12 +276,6 @@ pub fn run_entries(
 
         entries_result.extend(results);
 
-        if let Some(post_entry) = runner_options.post_entry {
-            let exit = post_entry();
-            if exit {
-                break;
-            }
-        }
         if !runner_options.continue_on_error && has_error {
             break;
         }
@@ -333,20 +304,21 @@ pub fn run_entries(
 
     let duration = start.elapsed();
     let cookie_store = http_client.cookie_store(logger);
-    let cookies = cookie_store.into_vec();
     let success = is_success(&entries_result);
     HurlResult {
         entries: entries_result,
         duration,
         success,
-        cookies,
+        cookie_store,
         timestamp,
         variables,
     }
 }
 
-/// Runs an HTTP request and optional retry it until there are no HTTP errors. Returns a list of
-/// [`EntryResult`].
+/// Runs an HTTP request and optionally retry it until there are no HTTP errors or the maximum retry
+/// count is reached. Returns a list of [`EntryResult`]. This list contains the results for each retry;
+/// so if there are no retry, this list contains a single entry.
+///
 /// `current` is the current index of the entry run, `last` is the index of the last entry to be run
 #[allow(clippy::too_many_arguments)]
 fn run_request(

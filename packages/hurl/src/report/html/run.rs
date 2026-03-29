@@ -1,6 +1,6 @@
 /*
  * Hurl (https://hurl.dev)
- * Copyright (C) 2025 Orange
+ * Copyright (C) 2026 Orange
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -153,7 +153,16 @@ fn get_call_html(
         if let Some(subject_alt_name) = certificate.subject_alt_name() {
             values.push(("Subject Alt Name", subject_alt_name.as_str()));
         }
-
+        let pem_display;
+        if let Some(pem) = certificate.value() {
+            // Truncate PEM for display: show first 50 chars + "..." + last 50 chars
+            if pem.len() > 100 {
+                pem_display = format!("{}...{}", &pem[..50], &pem[pem.len() - 50..]);
+            } else {
+                pem_display = pem.to_string();
+            }
+            values.push(("Value", &pem_display));
+        }
         let table = new_table("Certificate", &values);
         text.push_str(&table);
     }

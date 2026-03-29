@@ -1,6 +1,6 @@
 [package]
 name = "hurl"
-version = "7.2.0-SNAPSHOT"
+version = "8.0.0-SNAPSHOT"
 authors = ["Fabrice Reix <fabrice.reix@orange.com>", "Jean-Christophe Amiel <jeanchristophe.amiel@orange.com>", "Filipe Pinto <filipe.pinto@orange.com>"]
 edition = "2021"
 license = "Apache-2.0"
@@ -8,7 +8,7 @@ description = "Hurl, run and test HTTP requests"
 documentation = "https://hurl.dev"
 homepage = "https://hurl.dev"
 repository = "https://github.com/Orange-OpenSource/hurl"
-rust-version = "1.92.0"
+rust-version = "1.94.0"
 
 [lib]
 name = "hurl"
@@ -21,36 +21,33 @@ static-openssl = ["curl/static-ssl", "curl-sys/static-ssl"]
 [dependencies]
 base64 = "0.22.1"
 brotli = "8.0.2"
-chrono = { version = "0.4.42", default-features = false, features = ["clock"] }
-clap = { version = "4.5.53", features = ["string", "wrap_help"] }
+chrono = { version = "0.4.44", default-features = false, features = ["clock"] }
+clap = { version = "4.6.0", features = ["string", "wrap_help"] }
 curl = "0.4.49"
-curl-sys = "0.4.84"
+curl-sys = "0.4.86"
 encoding_rs = "0.8.35"
 glob = "0.3.3"
-hurl_core = { version = "7.2.0-SNAPSHOT", path = "../hurl_core" }
+hurl_core = { version = "8.0.0-SNAPSHOT", path = "../hurl_core" }
 libflate = "2.2.1"
 libxml = "0.3.8"
-md5 = "0.7.0"
+md5 = "0.8.0"
 percent-encoding = "2.3.2"
-regex = "1.12.2"
+regex = "1.12.3"
 serde = { version = "1.0.228", features = ["derive"] }
-serde_json = { version = "1.0.145", features = ["arbitrary_precision"] }
-sha2 = "0.10.9"
-url = "2.5.7"
-xml-rs = { version = "0.8.28" }
+serde_json = { version = "1.0.149", features = ["arbitrary_precision"] }
+sha2 = "0.11.0"
+url = "2.5.8"
+xml = "1.2.1"
 # uuid features: lets you generate random UUIDs and use a faster (but still sufficiently random) RNG
-uuid = { version = "1.19.0", features = ["v4" , "fast-rng"] }
+uuid = { version = "1.23.0", features = ["v4" , "fast-rng"] }
 similar = "2.7.0"
-terminal_size = "0.4.3"
-
-[target.'cfg(unix)'.dependencies]
-termion = "4.0.6"
+terminal_size = "0.4.4"
 
 [target.'cfg(windows)'.build-dependencies]
 winres = "0.1.12"
 
 [build-dependencies]
-cc = "1.2.50"
+cc = "1.2.58"
 
 [lints]
 workspace = true
